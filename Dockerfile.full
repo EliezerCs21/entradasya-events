@@ -1,0 +1,7 @@
+# Línea base SIN optimizar (solo para comparar tamaños): imagen completa, una sola etapa, root
+FROM python:3.12
+WORKDIR /app
+COPY . .
+RUN pip install -r requirements.txt
+ENV PYTHONUNBUFFERED=1 SERVICE_NAME=events HOST=0.0.0.0 PORT=8002
+CMD ["python", "-m", "app.main"]

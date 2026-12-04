@@ -1,0 +1,29 @@
+# Imagen optimizada: python slim + multi-stage + usuario no root
+# ---------- Etapa 1: construir (aquí están pip y las herramientas) ----------
+FROM python:3.12-slim AS build
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /build
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+# ---------- Etapa 2: ejecutar (solo lo necesario) ----------
+FROM python:3.12-slim AS runtime
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    SERVICE_NAME=events \
+    HOST=0.0.0.0 \
+    PORT=8002
+RUN groupadd --system --gid 10001 appuser \
+ && useradd --system --uid 10001 --gid 10001 --no-create-home appuser
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+COPY --chown=appuser:appuser app ./app
+COPY --chown=appuser:appuser migrations ./migrations
+ENV IMAGES_DIR=/app/data/imagenes
+RUN mkdir -p /app/data/imagenes && chown -R appuser /app/data
+USER appuser
+EXPOSE 8002
+CMD ["python", "-m", "app.main"]
